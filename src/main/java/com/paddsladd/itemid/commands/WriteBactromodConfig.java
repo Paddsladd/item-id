@@ -2,76 +2,58 @@ package com.paddsladd.itemid.commands;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.CommandDispatcher;
 import com.paddsladd.itemid.utils.ItemTranslationKeys;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.util.List;
-import java.util.Locale;
 
 import static com.paddsladd.itemid.ItemID.*;
 
-public class ExportItems {
+public class WriteBactromodConfig {
+    static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("bactromod.json");
+
     public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher, CommandBuildContext commandBuildContext) {
         dispatcher.register(ClientCommands.literal(COMMAND_BASE)
-                .executes(ctx -> exportToFile(ctx, "items.json"))
-                .then(ClientCommands.literal("file")
-                        .then(ClientCommands.argument("path", StringArgumentType.greedyString())
-                                .executes(ctx ->
-                                        exportToFile(ctx, StringArgumentType.getString(ctx, "path"))))));
+                .then(ClientCommands.literal("bactromod")
+                        .then(ClientCommands.argument("item_scaling", IntegerArgumentType.integer(1, 100))
+                                .executes(WriteBactromodConfig::writeConfig))));
     }
 
-    private static int exportToFile(CommandContext<FabricClientCommandSource> ctx, String path) {
+    private static int writeConfig(CommandContext<FabricClientCommandSource> ctx) {
         FabricClientCommandSource source = ctx.getSource();
-        Path target;
+        int itemScalingFactor = IntegerArgumentType.getInteger(ctx, "item_scaling");
 
         try {
-            target = EXPORT_DIR.resolve(path.trim()).normalize();
-        } catch (InvalidPathException e) {
-            source.sendError(Component.literal("Invalid path: " + e.getReason()));
-            return 0;
-        }
-
-        if (!target.startsWith(EXPORT_DIR) || target.equals(EXPORT_DIR)) {
-            source.sendError(Component.literal("The path must be a file inside the exports folder"));
-            return 0;
-        }
-
-        if (!target.getFileName().toString().contains(".")) {
-            target = target.resolveSibling(target.getFileName() + ".json");
-        }
-
-        try {
-            Files.createDirectories(target.getParent());
-
-            if (!target.getParent().toRealPath().startsWith(EXPORT_DIR.toRealPath())) {
-                source.sendError(Component.literal("The path must be a file inside the exports folder"));
+            if (!Files.exists(CONFIG_PATH)) {
+                source.sendError(Component.literal("BactroMod config not found."));
+                LOGGER.warn("BactroMod config ({}) not found", CONFIG_PATH.toString());
                 return 0;
             }
 
-            final List<String> KEYS = ItemTranslationKeys.getAll();
+            Gson gson = new GsonBuilder().setPrettyPrinting().create();
+            JsonObject json = JsonParser.parseString(Files.readString(CONFIG_PATH)).getAsJsonObject();
+            JsonObject itemScalingFactors = new JsonObject();
 
-            if (target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json")) {
-                Gson gson = new GsonBuilder()
-                        .setPrettyPrinting()
-                        .create();
-
-                Files.writeString(target, gson.toJson(KEYS), StandardCharsets.UTF_8);
-            } else {
-                Files.write(target, KEYS, StandardCharsets.UTF_8);
+            for (String item : ItemTranslationKeys.getAll()) {
+                itemScalingFactors.addProperty(item, itemScalingFactor);
             }
+
+            json.add("itemScalingFactors", itemScalingFactors);
+            Files.writeString(CONFIG_PATH, gson.toJson(json));
         } catch (IOException e) {
-            LOGGER.error("Failed to export item keys to {}", target, e);
-            source.sendError(Component.literal("Failed to export: " + e.getMessage()));
+            source.sendError(Component.literal("Failed to write to " + e.getMessage()));
+            LOGGER.warn("Couldn't write to bactromod.json", e);
             return 0;
         }
 

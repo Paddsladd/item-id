@@ -1,38 +1,31 @@
 {
-	"schemaVersion": 1,
-	"id": "item-id",
-	"version": "${version}",
-	"name": "Item ID",
-	"description": "This is an example description! Tell everyone what your mod is about!",
-	"authors": [
-		"Me!"
-	],
-	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
-	},
-	"license": "CC0-1.0",
-	"icon": "assets/item-id/icon.png",
-	"environment": "*",
-	"entrypoints": {
-		"main": [
-			"com.paddsladd.itemid.ItemID"
-		],
-		"client": [
-			"com.paddsladd.itemid.client.ItemIDClient"
-		]
-	},
-	"mixins": [
-		"item-id.mixins.json",
-		{
-			"config": "item-id.client.mixins.json",
-			"environment": "client"
-		}
-	],
-	"depends": {
-		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.4",
-		"java": ">=25",
-		"fabric-api": "*"
-	}
+  "schemaVersion": 1,
+  "id": "item-id",
+  "version": "${version}",
+  "name": "Item ID",
+  "description": "Export all item and block IDs",
+  "authors": [
+    "Paddsladd"
+  ],
+  "contact": {
+    "homepage": "https://paddsladd.com/",
+    "sources": "https://github.com/Paddsladd/item-id"
+  },
+  "license": "MIT",
+  "icon": "assets/item-id/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.paddsladd.itemid.ItemID"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "bactromod": ">=3.9"
+  }
 }

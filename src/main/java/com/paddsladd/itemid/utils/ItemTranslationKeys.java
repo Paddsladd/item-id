@@ -7,7 +7,7 @@ import net.minecraft.world.item.Items;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class ItemTranslationKey {
+public class ItemTranslationKeys {
     private static Stream<Item> get() {
         return BuiltInRegistries.ITEM.stream()
                 .filter(item -> item != Items.AIR);
